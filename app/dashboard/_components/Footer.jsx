@@ -63,7 +63,7 @@ function Footer() {
 
           {/* Product Section */}
           <div className="animate-fade-in">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-4">
               Product
             </h4>
             <ul className="space-y-3 text-sm">
@@ -83,7 +83,7 @@ function Footer() {
 
           {/* Company Section */}
           <div className="animate-fade-in">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-4">
               Company
             </h4>
             <ul className="space-y-3 text-sm">
@@ -102,7 +102,7 @@ function Footer() {
 
           {/* Support Section */}
           <div className="animate-fade-in">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-4">
               Support
             </h4>
             <ul className="space-y-3 text-sm">
@@ -143,7 +143,7 @@ function Footer() {
       </div>
 
       {/* Bottom Bar */}
-      <div className="border-t border-slate-200/60 dark:border-slate-800/60 py-4 px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500">
+      <div className="border-t border-slate-200/60 dark:border-slate-800/60 py-4 px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
         <span>&copy; {new Date().getFullYear()} PrepGenin. All rights reserved.</span>
         <div className="flex items-center gap-4">
           <Link href="/privacy" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">

@@ -47,11 +47,11 @@ function Player({ attempt, label }) {
         playsInline
         preload="metadata"
         onLoadedMetadata={fixDuration}
-        className="w-full aspect-video lg:aspect-auto lg:h-0 lg:flex-1 lg:min-h-[140px] object-contain rounded-xl border border-white/[0.06] bg-[#0a0e18]"
+        className="w-full aspect-video lg:aspect-auto lg:h-0 lg:flex-1 lg:min-h-[140px] object-contain rounded-xl border border-[color:var(--line)] bg-[#0a0e18]"
       />
-      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm text-slate-400">
-        <span><span className="font-medium text-slate-100">{label}</span> · {formatDate(attempt.createdAt)}</span>
-        {score(attempt) !== null && <span className="font-medium tabular-nums text-slate-100">{score(attempt)}/10</span>}
+      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm text-[color:var(--ink-soft)]">
+        <span><span className="font-medium text-[color:var(--ink)]">{label}</span> · {formatDate(attempt.createdAt)}</span>
+        {score(attempt) !== null && <span className="font-medium tabular-nums text-[color:var(--ink)]">{score(attempt)}/10</span>}
       </figcaption>
     </figure>
   );
@@ -182,8 +182,8 @@ export default function AnswerVideo({ interviewId, question, version = 0, name =
             </div>
           )}
           {change !== null && (
-            <p className="text-sm tabular-nums text-slate-400">
-              First to latest: <span className="font-medium text-slate-100">{from} → {to}</span>{" "}
+            <p className="text-sm tabular-nums text-[color:var(--ink-soft)]">
+              First to latest: <span className="font-medium text-[color:var(--ink)]">{from} → {to}</span>{" "}
               {change === 0 ? "(no change)" : `(${change > 0 ? "+" : "−"}${Math.abs(change)})`}
             </p>
           )}
@@ -218,7 +218,7 @@ export default function AnswerVideo({ interviewId, question, version = 0, name =
             <button type="button" onClick={remove} disabled={busy} className={action}>
               <Trash2 className="w-4 h-4" /> Delete video
             </button>
-            <span className="inline-flex items-center gap-1.5 text-sm text-slate-400">
+            <span className="inline-flex items-center gap-1.5 text-sm text-[color:var(--ink-soft)]">
               {selected.online ? <><Cloud className="w-4 h-4" /> Saved online</> : "Saved only in this browser"}
             </span>
           </>

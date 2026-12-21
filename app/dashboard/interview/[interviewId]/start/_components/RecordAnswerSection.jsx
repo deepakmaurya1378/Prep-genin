@@ -523,7 +523,7 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
       </div>
 
       <div className={showRecordings ? 'hidden' : 'flex-1 min-h-0 flex flex-col'}>
-        <div className="relative aspect-video lg:aspect-auto lg:flex-1 lg:min-h-[120px] rounded-xl overflow-hidden border border-white/[0.06] bg-[#0a0e18]">
+        <div className="relative aspect-video lg:aspect-auto lg:flex-1 lg:min-h-[120px] rounded-xl overflow-hidden border border-[color:var(--line)] bg-[var(--ice)]">
           {webCamEnabled ? (
             <Webcam
               ref={webcamRef}
@@ -535,7 +535,7 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
               className="absolute inset-0 w-full h-full object-cover"
             />
           ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[color:var(--ink-soft)]">
               <VideoOff className="w-8 h-8" strokeWidth={1.5} />
               <p className="text-sm">{recordVideo ? 'Turn on your camera to record video' : 'Your camera is off'}</p>
             </div>
@@ -579,34 +579,34 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
         </div>
 
         {(isRecording || transcript) && (
-          <div className="mt-3 rounded-xl bg-white/[0.04] px-4 py-2.5 text-[15px]">
+          <div className="mt-3 rounded-xl bg-[color:var(--tint)] px-4 py-2.5 text-[15px]">
             <p className="sr-only">Live transcript</p>
             {/* column-reverse keeps the newest words in view */}
             <div className="max-h-[4.5rem] overflow-y-auto flex flex-col-reverse">
               <p className="leading-6">
                 {userAnswer}
-                {interimText && <span className="text-slate-400"> {interimText}</span>}
-                {!transcript && <span className="text-slate-400">Start speaking and your words appear here.</span>}
+                {interimText && <span className="text-[color:var(--ink-soft)]"> {interimText}</span>}
+                {!transcript && <span className="text-[color:var(--ink-soft)]">Start speaking and your words appear here.</span>}
               </p>
             </div>
           </div>
         )}
 
         {micError && (
-          <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-red-400/20 bg-red-400/[0.08] text-red-200 px-4 py-2.5 text-sm">
+          <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/25 bg-red-500/10 text-red-800 dark:text-red-200 px-4 py-2.5 text-sm">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {micError}
           </p>
         )}
 
         {scoringFailed && !busy && (
-          <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-red-400/20 bg-red-400/[0.08] text-red-200 px-4 py-1 text-sm">
+          <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-red-500/25 bg-red-500/10 text-red-800 dark:text-red-200 px-4 py-1 text-sm">
             <p>Your answer is still here, but it isn&apos;t scored or saved yet.</p>
             <button type="button" onClick={UpdateUserAnswer} className={buttonStyle({ variant: 'secondary', size: 'sm', className: 'my-1' })}>Score it again</button>
           </div>
         )}
 
         {transcribing && modelProgress !== null && (
-          <p className="mt-2 text-sm text-slate-400">Downloading the speech model, {modelProgress}% (first time only)</p>
+          <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Downloading the speech model, {modelProgress}% (first time only)</p>
         )}
 
         <button
@@ -622,10 +622,10 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
         </button>
 
         {videoSupported && (
-          <div className="mt-3 pt-3 border-t border-white/[0.08]">
+          <div className="mt-3 pt-3 border-t border-[color:var(--line)]">
             <RecordVideoSwitch on={recordVideo} onChange={toggleRecordVideo} disabled={isRecording} onColor="bg-indigo-500" className={`rounded-lg ${focus}`} />
             {recordVideo && silentVideo && (
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-[color:var(--ink-soft)]">
                 On phones the video has no sound, because the microphone is busy writing your transcript.
               </p>
             )}

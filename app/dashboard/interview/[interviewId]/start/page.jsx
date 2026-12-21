@@ -7,7 +7,8 @@ import RecordAnswerSection from './_components/RecordAnswerSection';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import RobotLoader from '@/components/RobotLoader';
-import { card, chip } from '@/components/interviewStyles';
+import { card, chip, heading } from '@/components/interviewStyles';
+import ScoreBlock from '@/components/ScoreBlock';
 import { buttonStyle } from '@/components/ui/button';
 
 function StartInterview({ params }) {
@@ -51,7 +52,7 @@ function StartInterview({ params }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
+      <div className={`${card} m-auto p-8`}>
         <RobotLoader scene="setup" size="lg" />
       </div>
     );
@@ -59,7 +60,7 @@ function StartInterview({ params }) {
 
   if (loadError) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-5 text-center px-4">
+      <div className={`${card} m-auto p-8 sm:p-12 flex flex-col items-center gap-5 text-center`}>
         <p className="text-lg font-medium max-w-md">{loadError}</p>
         <Link href="/dashboard" className={buttonStyle()}>Back to Dashboard</Link>
       </div>
@@ -72,8 +73,8 @@ function StartInterview({ params }) {
     <>
       <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="text-xl font-semibold tracking-tight">Question {activeQuestionIndex + 1} of {totalQuestions}</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className={`${heading} text-2xl`}>Question {activeQuestionIndex + 1} of {totalQuestions}</h1>
+          <p className="text-sm text-[color:var(--ink-soft)]">
             <span className="capitalize">{interviewData?.jobPosition}</span> · {interviewData?.jobExperience} yrs
           </p>
         </div>
@@ -92,7 +93,7 @@ function StartInterview({ params }) {
                 onClick={() => setActiveQuestionIndex(i)}
                 className={`h-11 sm:h-9 sm:min-w-9 px-2 inline-flex items-center justify-center gap-1 tabular-nums ${chip(current)}`}
               >
-                {done && <Check className={`w-3.5 h-3.5 ${current ? '' : 'text-emerald-400'}`} strokeWidth={3} />}
+                {done && <Check className={`w-3.5 h-3.5 ${current ? '' : 'text-emerald-600 dark:text-emerald-400'}`} strokeWidth={3} />}
                 {i + 1}
               </button>
             );
@@ -120,18 +121,14 @@ function StartInterview({ params }) {
           <section role="status" className={`${card} order-3 flex-1 min-h-0 lg:overflow-y-auto p-4 sm:px-5`}>
             {result ? (
               <>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="font-medium">How to improve</h3>
-                  <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums">
-                    {result.rating}<span className="text-base font-medium text-slate-400">/10</span>
-                  </p>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">{result.feedback}</p>
+                <ScoreBlock rating={result.rating} label="Your score" />
+                <h3 className="mt-3 font-semibold">How to improve</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[color:var(--ink-soft)]">{result.feedback}</p>
               </>
             ) : (
               <>
-                <h3 className="font-medium">Your score and tips</h3>
-                <p className="mt-1 text-[15px] leading-relaxed text-slate-400">{process.env.NEXT_PUBLIC_QUESTION_NOTE}</p>
+                <h3 className={`${heading} text-lg`}>Your score and tips</h3>
+                <p className="mt-1 text-[15px] leading-relaxed text-[color:var(--ink-soft)]">{process.env.NEXT_PUBLIC_QUESTION_NOTE}</p>
               </>
             )}
           </section>
@@ -160,7 +157,7 @@ function StartInterview({ params }) {
                 </Link>
               )}
             </div>
-            {busy && <p className="mt-2 text-sm text-slate-400">You can move on once this answer is scored.</p>}
+            {busy && <p className="mt-2 w-fit rounded-lg bg-card px-3 py-1 text-sm text-[color:var(--ink-soft)]">You can move on once this answer is scored.</p>}
           </div>
         </div>
       </div>

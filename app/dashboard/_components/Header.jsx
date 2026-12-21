@@ -8,6 +8,7 @@ import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import Logo from "@/components/Logo";
+import { useClerkAppearance } from "@/components/clerkTheme";
 import ThemeToggle from "@/components/ThemeToggle";
 import { ScrollProgress } from "@/components/motion";
 
@@ -20,6 +21,7 @@ const NAV_LINKS = [
 
 function Header() {
   const path = usePathname();
+  const clerkAppearance = useClerkAppearance();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hovered, setHovered] = useState(null);
@@ -99,7 +101,7 @@ function Header() {
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <div className="h-5 w-px bg-slate-300/70 dark:bg-white/15 hidden sm:block" />
-            <UserButton afterSignOutUrl="/" />
+            <UserButton afterSignOutUrl="/" appearance={clerkAppearance} userProfileProps={{ appearance: clerkAppearance }} />
             <button
               className="md:hidden text-slate-700 dark:text-slate-100 p-2 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 transition-colors"
               onClick={() => setIsOpen(!isOpen)}

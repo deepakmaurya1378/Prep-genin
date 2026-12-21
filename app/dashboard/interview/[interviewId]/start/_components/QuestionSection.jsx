@@ -1,7 +1,7 @@
 'use client';
 import { Volume2, VolumeX } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { card } from '@/components/interviewStyles';
+import { cobaltCard, heading } from '@/components/interviewStyles';
 import { buttonStyle } from '@/components/ui/button';
 
 // Android Chrome/Edge return an empty voice list on the very first call —
@@ -101,8 +101,8 @@ function QuestionSection({ question, quiet }) {
   if (!question) return null;
 
   return (
-    <section className={`${card} shrink-0 p-4 sm:px-5 pb-2`}>
-      <h2 className={`font-semibold tracking-tight leading-snug break-words lg:max-h-[30vh] lg:overflow-y-auto ${question.length > 160 ? 'text-lg' : 'text-xl'}`}>
+    <section className={`${cobaltCard} shrink-0 p-4 sm:px-5 pb-2`}>
+      <h2 className={`${heading} leading-snug break-words lg:max-h-[30vh] lg:overflow-y-auto ${question.length > 160 ? 'text-lg' : 'text-xl'}`}>
         {question}
       </h2>
       <button

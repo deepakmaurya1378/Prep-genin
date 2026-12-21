@@ -8,7 +8,8 @@ import { listAttempts } from '@/utils/videoStore';
 import { listCloudAttempts } from '@/utils/cloudVideos';
 import RobotLoader from '@/components/RobotLoader';
 import AnswerVideo from '@/components/AnswerVideo';
-import { card, chip } from '@/components/interviewStyles';
+import { card, chip, heading } from '@/components/interviewStyles';
+import ScoreBlock from '@/components/ScoreBlock';
 import { buttonStyle } from '@/components/ui/button';
 
 const verdict = (score) => {
@@ -29,9 +30,9 @@ async function countVideos(interviewId, question) {
 
 function Message({ title, children, action }) {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center px-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="max-w-md leading-relaxed text-slate-400">{children}</p>
+    <div className={`${card} m-auto p-8 sm:p-12 flex flex-col items-center gap-4 text-center`}>
+      <h1 className={`${heading} text-3xl`}>{title}</h1>
+      <p className="max-w-md leading-relaxed text-[color:var(--ink-soft)]">{children}</p>
       {action}
     </div>
   );
@@ -72,7 +73,7 @@ function Feedback({ params }) {
 
   if (status === 'loading') {
     return (
-      <div className="py-16 flex flex-col items-center justify-center">
+      <div className={`${card} m-auto p-8`}>
         <RobotLoader scene="feedback" size="lg" />
       </div>
     );
@@ -105,10 +106,10 @@ function Feedback({ params }) {
     <>
       <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className={`${heading} text-2xl`}>
             Average score <span className="tabular-nums">{average.toFixed(1)}/10</span>
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-[color:var(--ink-soft)]">
             {verdict(average)} {answers.length} {answers.length === 1 ? 'question' : 'questions'} answered
             {totalVideos > 0 && `, ${totalVideos} ${totalVideos === 1 ? 'video' : 'videos'} saved`}.
           </p>
@@ -135,7 +136,7 @@ function Feedback({ params }) {
 
       <div className="flex-1 min-h-0 lg:max-h-[760px] grid grid-cols-1 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)] gap-4">
         <section aria-label="Your recording" className={`${card} lg:col-span-3 min-h-0 p-4 flex flex-col`}>
-          <h2 className="mb-3 shrink-0 text-lg font-semibold tracking-tight leading-snug break-words lg:max-h-[20vh] lg:overflow-y-auto">{item.question}</h2>
+          <h2 className={`${heading} mb-3 shrink-0 text-xl leading-snug break-words lg:max-h-[20vh] lg:overflow-y-auto`}>{item.question}</h2>
           <AnswerVideo
             key={item.question}
             interviewId={interviewId}
@@ -143,10 +144,10 @@ function Feedback({ params }) {
             name={`answer-${active + 1}`}
             onCount={(n) => setVideoCounts((c) => (c[item.question] === n ? c : { ...c, [item.question]: n }))}
             empty={
-              <div className="flex-1 min-h-[200px] rounded-xl border border-white/[0.06] bg-[#0a0e18] flex flex-col items-center justify-center gap-1 p-6 text-center">
-                <VideoOff className="w-8 h-8 mb-2 text-slate-400" strokeWidth={1.5} />
+              <div className="flex-1 min-h-[200px] rounded-xl border border-[color:var(--line)] bg-[var(--ice)] flex flex-col items-center justify-center gap-1 p-6 text-center">
+                <VideoOff className="w-8 h-8 mb-2 text-[color:var(--ink-soft)]" strokeWidth={1.5} />
                 <p className="font-medium">No video for this answer</p>
-                <p className="text-sm text-slate-400 max-w-sm">
+                <p className="text-sm text-[color:var(--ink-soft)] max-w-sm">
                   Turn on “Record video of my answers” when you practise, and the recording will appear here.
                 </p>
               </div>
@@ -161,13 +162,11 @@ function Feedback({ params }) {
                 <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)} className={`h-11 lg:h-9 px-3 ${chip(t === tab)}`}>{t}</button>
               ))}
             </div>
-            <div key={item.question + tab} className="mt-4 flex-1 min-h-0 lg:overflow-y-auto text-[15px] leading-relaxed text-slate-300">
+            <div key={item.question + tab} className="mt-4 flex-1 min-h-0 lg:overflow-y-auto text-[15px] leading-relaxed text-[color:var(--ink-soft)]">
               {tab === 'Tips' && (
                 <>
-                  <p className="text-3xl font-semibold tracking-tight tabular-nums text-slate-100">
-                    {item.rating}<span className="text-base font-medium text-slate-400">/10</span>
-                  </p>
-                  <h3 className="mt-3 font-medium text-slate-100">How to improve</h3>
+                  <ScoreBlock rating={item.rating} label="Score" />
+                  <h3 className="mt-3 font-medium text-[color:var(--ink)]">How to improve</h3>
                   <p className="mt-1">{item.feedback}</p>
                 </>
               )}
@@ -175,17 +174,17 @@ function Feedback({ params }) {
                 <>
                   <p>{item.userAns || 'No answer recorded'}</p>
                   {item.earlier.length > 0 && (
-                    <details className="mt-4 pt-3 border-t border-white/[0.08]">
-                      <summary className="cursor-pointer font-medium text-slate-100">Earlier answers ({item.earlier.length})</summary>
-                      <ol className="divide-y divide-white/[0.08]">
+                    <details className="mt-4 pt-3 border-t border-[color:var(--line)]">
+                      <summary className="cursor-pointer font-medium text-[color:var(--ink)]">Earlier answers ({item.earlier.length})</summary>
+                      <ol className="divide-y divide-[color:var(--line)]">
                         {item.earlier.map((old, n) => (
                           <li key={old.id} className="py-3">
-                            <p className="flex flex-wrap justify-between gap-x-3 font-medium text-slate-100">
+                            <p className="flex flex-wrap justify-between gap-x-3 font-medium text-[color:var(--ink)]">
                               <span>Attempt {n + 1} · {old.createdAt}</span>
                               <span className="tabular-nums">{old.rating}/10</span>
                             </p>
                             <p className="mt-1">{old.userAns}</p>
-                            <p className="mt-1 text-slate-400">Tips: {old.feedback}</p>
+                            <p className="mt-1 text-[color:var(--ink-soft)]">Tips: {old.feedback}</p>
                           </li>
                         ))}
                       </ol>
