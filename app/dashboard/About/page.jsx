@@ -43,7 +43,7 @@ const WHY_ITEMS = [
     icon: <ShieldCheck className="w-5 h-5" />,
     color: 'from-amber-500 to-orange-500',
     title: 'Private by default',
-    desc: 'Your camera feed is only used for your own live preview. Nothing is ever recorded, stored, or uploaded.',
+    desc: 'Your camera feed is only for you. If you choose to record your answers, the videos are stored privately in your account.',
   },
 ];
 
@@ -72,7 +72,7 @@ const FAQS = [
   },
   {
     q: 'Do you record or store my video?',
-    a: 'No. Your webcam feed is rendered locally for your own preview only — it is never recorded, saved, or sent anywhere.',
+    a: 'Only if you turn on video recording. The videos are saved privately to your account and in your browser, so you can watch them back.',
   },
   {
     q: 'Which browser should I use?',

@@ -7,7 +7,7 @@ const SECTIONS = [
     id: "summary",
     title: "The short version",
     body: [
-      "PrepGenin helps you practise interviews. To do that we store your account details, the interviews you create and your written answers with their feedback. Your webcam video is never recorded, stored or uploaded. We do not sell your data.",
+      "PrepGenin helps you practise interviews. To do that we store your account details, the interviews you create and your written answers with their feedback. Your webcam is only recorded if you turn on video recording. We do not sell your data.",
     ],
   },
   {
@@ -20,7 +20,7 @@ const SECTIONS = [
         "Interview content: the generated questions and model answers, the text transcript of your spoken answers, and the AI rating and feedback for each answer.",
         "Basic technical data such as browser type, needed to keep the service working and secure.",
       ] },
-      "We do not collect or store video. Your camera feed is shown only to you, in your own browser, as a preview.",
+      "Your camera feed is shown only to you unless you turn on video recording. If you do, each answer’s video and sound are saved in your browser and uploaded to private storage at Cloudinary, so you can watch them on your other devices. Videos are only opened through secure links given to your signed-in account. Anyone who uses the same browser profile may be able to open them.",
     ],
   },
   {
@@ -28,7 +28,7 @@ const SECTIONS = [
     title: "Your voice and answers",
     body: [
       "When you record an answer, your speech is turned into text so it can be scored. In Chrome and Edge this uses the browser's built-in speech recognition, which may be processed by the browser provider (for example Google). In other browsers, PrepGenin transcribes your audio on your own device with a small speech model, so the audio does not leave your computer.",
-      "Only the resulting text is saved with your interview. Raw audio is not stored by PrepGenin.",
+      "Only the resulting text is saved with your interview. Sound is stored only as part of a video, if you turn on video recording.",
     ],
   },
   {
@@ -58,6 +58,7 @@ const SECTIONS = [
       { list: [
         "Clerk, for sign-in and account management.",
         "Neon, which hosts our database.",
+        "Cloudinary, which stores answer videos if you turn on video recording.",
         "Our AI model provider, to generate questions and feedback.",
       ] },
       "We do not sell your personal information or share it for advertising.",
@@ -67,7 +68,7 @@ const SECTIONS = [
     id: "retention",
     title: "Keeping and deleting your data",
     body: [
-      "Your interviews stay in your account until you delete them. You can delete any interview from your dashboard, which also deletes its answers and feedback. To delete your whole account, contact us through the Contact page.",
+      "Your interviews stay in your account until you delete them. You can delete any interview from your dashboard, which also deletes its answers and feedback, plus its videos online and in the browser you are using. Videos can also be deleted one by one. Clearing this site’s data in your browser removes only the copies on that device. To delete your whole account, contact us through the Contact page.",
     ],
   },
   {

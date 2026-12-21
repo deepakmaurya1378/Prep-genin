@@ -19,7 +19,7 @@ const FACTS = [
   ["Interview length", "10 tailored questions"],
   ["Answer format", "Spoken, with live transcription"],
   ["Feedback", "A 1–10 rating and tips per answer"],
-  ["Video", "Preview only, never recorded"],
+  ["Video", "Optional, stored privately"],
   ["Price", "Free Starter plan"],
 ];
 

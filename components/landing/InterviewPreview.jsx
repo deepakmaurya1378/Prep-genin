@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, Sparkles, Star } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
+import RoomScene from "@/components/landing/RoomScene";
 
 // Sample session the hero demo loops through. Illustrative only.
 const SCRIPT = [
@@ -60,14 +61,11 @@ export default function InterviewPreview() {
   const answer = useTyped(item.a, phase >= 1, 20);
 
   return (
-    <div className="relative rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900 shadow-2xl shadow-blue-900/10 dark:shadow-black/40 overflow-hidden text-left">
-      {/* Window chrome */}
-      <div className="flex items-center gap-2 px-4 h-10 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03]">
-        <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
-        <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-        <div className="ml-3 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-          <LogoMark size={12} />
+    <div className="relative rounded-[28px] bg-white dark:bg-[#111a3d] text-slate-900 dark:text-white shadow-[0_40px_80px_-30px_rgba(13,22,56,0.55)] overflow-hidden text-left">
+      {/* Session bar */}
+      <div className="flex items-center gap-2 px-5 h-12">
+        <div className="flex items-center gap-2 text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate">
+          <LogoMark size={16} />
           <AnimatePresence mode="wait">
             <motion.span
               key={item.role}
@@ -80,32 +78,27 @@ export default function InterviewPreview() {
             </motion.span>
           </AnimatePresence>
         </div>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-[10px] font-semibold text-red-500">
+        <span className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
           <span className="relative flex w-1.5 h-1.5">
             <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75 animate-ping" />
             <span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-red-500" />
           </span>
-          LIVE
+          Live
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-4 p-4 sm:p-5">
+      <div className="flex flex-col gap-4 px-3 pb-4">
         {/* Camera tile */}
-        <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[240px] rounded-xl overflow-hidden bg-gradient-to-br from-slate-800 via-slate-900 to-blue-950">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(96,165,250,0.35),transparent_55%)]" />
-          {/* Silhouette */}
-          <svg viewBox="0 0 100 80" className="absolute inset-x-0 bottom-0 w-full h-[78%] text-slate-700/80" aria-hidden>
-            <circle cx="50" cy="30" r="14" fill="currentColor" />
-            <path d="M18 80c2-18 16-28 32-28s30 10 32 28z" fill="currentColor" />
-          </svg>
+        <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-[#ffd6ba]">
+          <RoomScene candidate />
           {/* Voice waveform */}
-          <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-lg bg-black/55 px-2.5 py-1.5">
+          <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-full bg-[#0d1638]/90 px-3.5 py-2">
             <Mic className={`w-3.5 h-3.5 ${phase === 1 ? "text-red-400" : "text-slate-400"}`} />
             <div className="flex items-center gap-[3px] h-4 flex-1">
               {Array.from({ length: 22 }).map((_, i) => (
                 <span
                   key={i}
-                  className={`w-[3px] rounded-full bg-sky-300/90 origin-center transition-transform duration-300 ${phase === 1 ? "animate-wave" : ""}`}
+                  className={`w-[3px] rounded-full bg-[#ffd6ba] origin-center transition-transform duration-300 ${phase === 1 ? "animate-wave" : ""}`}
                   style={{
                     height: "100%",
                     animationDelay: `${(i % 7) * 0.11}s`,
@@ -114,33 +107,38 @@ export default function InterviewPreview() {
                 />
               ))}
             </div>
-            <span className="text-[10px] text-slate-300 tabular-nums">{phase === 1 ? "Recording" : "Mic ready"}</span>
+            <span className="text-xs text-white tabular-nums">{phase === 1 ? "Listening" : "Mic ready"}</span>
           </div>
         </div>
 
         {/* Q&A column */}
-        <div className="flex flex-col gap-3 min-w-0">
-          <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.03] p-3.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-1.5">
+        <div className="flex flex-col gap-4 min-w-0 px-2">
+          <div>
+            <div className="text-[13px] font-semibold text-[#1736c9] dark:text-[#9db8fb] mb-1">
               Question {idx + 3} of 10
             </div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug min-h-[2.6em]">
+            <p className="text-lg font-semibold leading-snug min-h-[2.75em]">
               <span className={question.length < item.q.length ? "caret" : ""}>{question}</span>
             </p>
           </div>
 
-          <div className="rounded-xl border border-dashed border-slate-200 dark:border-white/10 p-3.5 min-h-[72px]">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your answer · live transcript</div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div className="">
+            <div className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mb-1">Your answer · live transcript</div>
+            <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed min-h-[4.9em] sm:min-h-[3.25em]">
               {phase >= 1 ? (
                 <span className={phase === 1 ? "caret" : ""}>{answer}</span>
               ) : (
-                <span className="italic text-slate-400">Waiting for you to speak…</span>
+                <span className="text-slate-500 dark:text-slate-400">Waiting for you to speak…</span>
               )}
             </p>
           </div>
 
-          <div className="relative min-h-[64px]">
+          <div className="relative min-h-[84px]">
+            {phase < 2 && (
+              <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/5 px-4 text-center text-sm text-slate-600 dark:text-slate-300">
+                Your score and tips appear here
+              </div>
+            )}
             <AnimatePresence>
               {phase === 2 && (
                 <motion.div
@@ -149,10 +147,10 @@ export default function InterviewPreview() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ type: "spring", stiffness: 260, damping: 22 }}
-                  className="flex items-start gap-3 rounded-xl border border-emerald-200 dark:border-emerald-500/20 bg-emerald-50 dark:bg-emerald-500/10 p-3"
+                  className="flex items-start gap-3 rounded-2xl bg-[#dbe6ff] dark:bg-[#1f2c66] p-3.5"
                 >
-                  <div className="flex flex-col items-center justify-center w-12 shrink-0">
-                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 leading-none tabular-nums">
+                  <div className="flex flex-col items-center justify-center w-14 shrink-0">
+                    <span className="text-xl font-black text-[#1736c9] dark:text-white leading-none tabular-nums">
                       {item.rating}
                       <span className="text-xs font-semibold opacity-70">/10</span>
                     </span>
@@ -160,16 +158,16 @@ export default function InterviewPreview() {
                       {[0, 1, 2, 3, 4].map((s) => (
                         <Star
                           key={s}
-                          className={`w-2.5 h-2.5 ${s < Math.round(item.rating / 2) ? "text-amber-400 fill-amber-400" : "text-slate-300 dark:text-slate-600"}`}
+                          className={`w-2.5 h-2.5 ${s < Math.round(item.rating / 2) ? "text-[#1736c9] fill-[#1736c9] dark:text-[#ffd6ba] dark:fill-[#ffd6ba]" : "text-slate-300 dark:text-slate-600"}`}
                         />
                       ))}
                     </div>
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-0.5">
+                    <div className="flex items-center gap-1 text-[13px] font-semibold text-[#1736c9] dark:text-[#9db8fb] mb-0.5">
                       <Sparkles className="w-3 h-3" /> AI feedback
                     </div>
-                    <p className="text-xs text-emerald-900 dark:text-emerald-100/90 leading-relaxed">{item.tip}</p>
+                    <p className="text-sm text-[#0d1638] dark:text-white/90 leading-relaxed">{item.tip}</p>
                   </div>
                 </motion.div>
               )}
