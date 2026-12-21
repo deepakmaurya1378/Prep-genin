@@ -1,4 +1,5 @@
 import React from 'react'
+import { buttonStyle } from "@/components/ui/button";
 import { Check, X, Sparkles } from 'lucide-react'
 import { Reveal, SplitText, SpotlightCard, Stagger, StaggerItem } from '@/components/motion'
 
@@ -89,11 +90,7 @@ function Upgrade() {
 
               <a
                 href="/dashboard"
-                className={
-                  plan.featured
-                    ? 'btn-shine mt-8 block rounded-full bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 px-12 py-3 text-center text-sm font-medium text-white shadow-md shadow-blue-600/30 transition-colors'
-                    : 'mt-8 block rounded-full border border-border bg-muted dark:bg-slate-800 px-12 py-3 text-center text-sm font-medium text-foreground hover:bg-accent transition-colors'
-                }
+                className={buttonStyle({ variant: plan.featured ? "primary" : "secondary", className: "mt-8 w-full" })}
               >
                 {plan.cta}
               </a>

@@ -1,14 +1,14 @@
 "use client";
-import { db } from '@/utils/db';
-import { MockInterview } from '@/utils/schema';
-import { eq } from 'drizzle-orm';
+import { fetchInterview } from '@/utils/api';
+import { parseQuestions } from '@/utils/questions';
 import React, { useEffect, useState } from 'react';
 import QuestionSection from './_components/QuestionSection';
 import RecordAnswerSection from './_components/RecordAnswerSection';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import RobotLoader from '@/components/RobotLoader';
-import { card, chip, primary, secondary } from '@/components/interviewStyles';
+import { card, chip } from '@/components/interviewStyles';
+import { buttonStyle } from '@/components/ui/button';
 
 function StartInterview({ params }) {
   const [interviewData, setInterviewData] = useState(null);
@@ -30,20 +30,15 @@ function StartInterview({ params }) {
     setLoading(true);
     setLoadError(null);
     try {
-      const result = await db.select().from(MockInterview).where(eq(MockInterview.mockId, interviewId));
-      const parsed = JSON.parse(result[0].jsonMockResp);
-      // The AI response is normally a bare array, but defensively unwrap it
-      // if it ever comes back as an object wrapping the array (e.g. {questions: [...]})
-      const questions = Array.isArray(parsed)
-        ? parsed
-        : Object.values(parsed).find((value) => Array.isArray(value));
+      const interview = await fetchInterview(interviewId);
+      const questions = parseQuestions(interview.jsonMockResp);
 
-      if (!Array.isArray(questions) || questions.length === 0) {
+      if (questions.length === 0) {
         throw new Error('Interview questions are missing or invalid.');
       }
 
       setMockInterviewQuestion(questions);
-      setInterviewData(result[0]);
+      setInterviewData(interview);
     } catch (err) {
       console.error('Error fetching interview:', err);
       setLoadError('We could not load this interview\'s questions. Please try creating a new mock interview.');
@@ -66,7 +61,7 @@ function StartInterview({ params }) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-5 text-center px-4">
         <p className="text-lg font-medium max-w-md">{loadError}</p>
-        <Link href="/dashboard" className={primary}>Back to Dashboard</Link>
+        <Link href="/dashboard" className={buttonStyle()}>Back to Dashboard</Link>
       </div>
     );
   }
@@ -146,12 +141,12 @@ function StartInterview({ params }) {
                 type="button"
                 disabled={busy || activeQuestionIndex === 0}
                 onClick={() => setActiveQuestionIndex(activeQuestionIndex - 1)}
-                className={secondary}
+                className={buttonStyle({ variant: 'secondary' })}
               >
                 <ArrowLeft className="w-4 h-4" /> Previous
               </button>
               {!isLast ? (
-                <button type="button" disabled={busy} onClick={() => setActiveQuestionIndex(activeQuestionIndex + 1)} className={`${secondary} flex-1`}>
+                <button type="button" disabled={busy} onClick={() => setActiveQuestionIndex(activeQuestionIndex + 1)} className={buttonStyle({ variant: 'secondary', className: 'flex-1' })}>
                   Next question <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
@@ -159,7 +154,7 @@ function StartInterview({ params }) {
                   href={`/dashboard/interview/${interviewData?.mockId}/feedback`}
                   aria-disabled={busy}
                   onClick={(e) => busy && e.preventDefault()}
-                  className={`${primary} flex-1 ${busy ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={buttonStyle({ className: `flex-1 ${busy ? 'opacity-50 cursor-not-allowed' : ''}` })}
                 >
                   Finish and see results <ArrowRight className="w-4 h-4" />
                 </Link>

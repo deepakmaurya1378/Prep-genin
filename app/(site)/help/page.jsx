@@ -1,4 +1,5 @@
 import React from "react";
+import { buttonStyle } from "@/components/ui/button";
 import Link from "next/link";
 import { Rocket, Mic, Globe, AudioLines, LineChart, FolderOpen, ArrowRight } from "lucide-react";
 import PageHero from "@/components/site/PageHero";
@@ -134,8 +135,8 @@ export default function Help() {
         <Reveal className="text-center pt-6">
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">Still stuck?</p>
           <div className="flex justify-center gap-2">
-            <Link href="/faq" className="h-10 px-4 inline-flex items-center rounded-xl border border-slate-200 dark:border-white/10 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/5">Read the FAQ</Link>
-            <Link href="/contact" className="group h-10 px-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+            <Link href="/faq" className={buttonStyle({ variant: "secondary" })}>Read the FAQ</Link>
+            <Link href="/contact" className={buttonStyle({ className: "group" })}>
               Contact us <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>

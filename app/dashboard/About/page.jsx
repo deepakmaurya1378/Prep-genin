@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import { buttonStyle } from "@/components/ui/button";
 import Link from 'next/link';
 import {
   Collapsible,
@@ -186,7 +187,7 @@ function About() {
           <Magnetic>
           <Link
             href="/dashboard"
-            className="btn-shine inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-xl text-base shadow-lg shadow-blue-500/25 transition-all group"
+            className={buttonStyle({ size: "lg", className: "group" })}
           >
             Get Started Now
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

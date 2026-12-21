@@ -1,15 +1,12 @@
 'use client';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { db } from '@/utils/db';
 import Webcam from 'react-webcam';
 import { AlertCircle, Mic, RefreshCw, Square, Video, VideoOff } from 'lucide-react';
 import { toast } from 'sonner';
-import { generateInterviewContent } from '@/utils/GrokAIModal';
+import { submitAnswer } from '@/utils/api';
 import { transcribeAudioBlob } from '@/utils/whisperFallback';
-import { UserAnswer } from '@/utils/schema';
-import { useUser } from '@clerk/nextjs';
-import { card, chip, focus, primary } from '@/components/interviewStyles';
-import moment from 'moment';
+import { card, chip, focus } from '@/components/interviewStyles';
+import { buttonStyle } from '@/components/ui/button';
 import AnswerVideo from '@/components/AnswerVideo';
 import RecordVideoSwitch from '@/components/RecordVideoSwitch';
 import { canRecordVideo, isPhoneOrTablet, startVideoRecording } from '@/utils/videoRecorder';
@@ -19,7 +16,6 @@ import { getCameraChoice, getRecordPref, saveAttempt, setRecordPref } from '@/ut
 function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, interviewData, onAnswerSaved, onBusyChange, onResult }) {
   const [userAnswer, setUserAnswer] = useState('');
   const [interimText, setInterimText] = useState('');
-  const { user } = useUser();
   const [loading, setLoading] = useState(false);
   const [webCamEnabled, setWebCamEnabled] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -450,43 +446,19 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
     const videoBlob = videoBlobRef.current;
     videoBlobRef.current = null;
 
-    const feedbackPrompt = `Question: ${mockInterviewQuestion[activeQuestionIndex]?.question}
-User Answer: ${userAnswer}
-
-Based on the above interview question and user answer, provide a rating (1-10) and concise feedback (3-5 lines) on how to improve. Respond ONLY with valid JSON in this exact format:
-{"rating": <number 1-10>, "feedback": "<feedback text>"}`;
-
     try {
-      const mockJsonRespText = await generateInterviewContent(feedbackPrompt);
-      const JsonFeedbackResp = JSON.parse(mockJsonRespText);
-
       const question = mockInterviewQuestion[activeQuestionIndex]?.question;
+      const scored = await submitAnswer(interviewData?.mockId, activeQuestionIndex, userAnswer);
+      setResult(scored);
+      setUserAnswer('');
+      setInterimText('');
+      onAnswerSaved?.();
 
-      // Every attempt is kept so progress can be reviewed later. Scores use the
-      // latest attempt per question (see utils/answers.js).
-      const resp = await db.insert(UserAnswer).values({
-        mockIdRef: interviewData?.mockId,
-        question,
-        correctAns: mockInterviewQuestion[activeQuestionIndex]?.answer,
-        userAns: userAnswer,
-        feedback: JsonFeedbackResp?.feedback,
-        rating: JsonFeedbackResp?.rating,
-        userEmail: user?.emailAddresses?.[0]?.emailAddress,
-        createdAt: moment().format('DD-MM-yyyy')
-      });
-
-      if (resp) {
-        setResult({ rating: JsonFeedbackResp?.rating, feedback: JsonFeedbackResp?.feedback });
-        setUserAnswer('');
-        setInterimText('');
-        onAnswerSaved?.();
-
-        const blob = await videoBlob;
-        if (blob) saveVideo(question, { blob, rating: JsonFeedbackResp?.rating, createdAt: Date.now() });
-      }
+      const blob = await videoBlob;
+      if (blob) saveVideo(question, { blob, rating: scored.rating, createdAt: Date.now() });
     } catch (err) {
       console.error('Error generating feedback:', err);
-      toast.error('Your answer could not be scored.');
+      toast.error(err.status ? err.message : 'Your answer could not be scored. Check your internet connection.');
       setScoringFailed(true);
       videoBlobRef.current = videoBlob; // keep the video for the next try
     }
@@ -572,7 +544,7 @@ Based on the above interview question and user answer, provide a rating (1-10) a
           {webCamEnabled && videoSupported && !recordVideo && !busy && (
             <div className="absolute top-3 left-3 flex items-center gap-3 h-11 pl-3 pr-1.5 rounded-xl bg-[#0a0e18]/85 text-slate-100 text-sm">
               Video isn&apos;t being recorded
-              <button type="button" onClick={() => toggleRecordVideo(true)} className={`h-8 px-3 ${chip(true)}`}>Record it</button>
+              <button type="button" onClick={() => toggleRecordVideo(true)} className={buttonStyle({ size: 'sm', className: 'min-h-8' })}>Record it</button>
             </div>
           )}
 
@@ -629,7 +601,7 @@ Based on the above interview question and user answer, provide a rating (1-10) a
         {scoringFailed && !busy && (
           <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-red-400/20 bg-red-400/[0.08] text-red-200 px-4 py-1 text-sm">
             <p>Your answer is still here, but it isn&apos;t scored or saved yet.</p>
-            <button type="button" onClick={UpdateUserAnswer} className={`min-h-10 font-semibold underline underline-offset-4 rounded ${focus}`}>Score it again</button>
+            <button type="button" onClick={UpdateUserAnswer} className={buttonStyle({ variant: 'secondary', size: 'sm', className: 'my-1' })}>Score it again</button>
           </div>
         )}
 
@@ -641,7 +613,7 @@ Based on the above interview question and user answer, provide a rating (1-10) a
           type="button"
           disabled={loading || transcribing}
           onClick={StartStopRecording}
-          className={`mt-3 w-full shrink-0 ${primary} ${isRecording ? '!bg-red-600 hover:!bg-red-700' : ''}`}
+          className={buttonStyle({ variant: isRecording ? 'danger' : 'primary', className: 'mt-3 w-full shrink-0' })}
         >
           {loading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Scoring your answer…</>
             : transcribing ? <><RefreshCw className="w-4 h-4 animate-spin" /> Writing your transcript…</>

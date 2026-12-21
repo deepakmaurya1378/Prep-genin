@@ -86,7 +86,7 @@ function Header() {
                   {isActive && (
                     <motion.span
                       layoutId="nav-pill"
-                      className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 shadow-md shadow-blue-600/30"
+                      className="absolute inset-0 rounded-full bg-primary"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
                     />
                   )}
@@ -147,7 +147,7 @@ function Header() {
                         href={link.href}
                         className={`block px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                           isActive
-                            ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
+                            ? "bg-primary text-white"
                             : "text-slate-700 dark:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10"
                         }`}
                       >

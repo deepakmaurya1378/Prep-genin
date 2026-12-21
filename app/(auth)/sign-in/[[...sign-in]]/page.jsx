@@ -48,7 +48,8 @@ export default function Page() {
           appearance={{
             baseTheme: mounted && resolvedTheme === 'dark' ? dark : undefined,
             variables: {
-              colorPrimary: '#2563eb',
+              colorPrimary: '#5048e5', // same as --primary in globals.css
+              borderRadius: '0.75rem',
             },
             elements: {
               rootBox: 'w-full',

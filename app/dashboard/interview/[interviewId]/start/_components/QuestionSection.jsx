@@ -1,7 +1,8 @@
 'use client';
 import { Volume2, VolumeX } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { card, textLink } from '@/components/interviewStyles';
+import { card } from '@/components/interviewStyles';
+import { buttonStyle } from '@/components/ui/button';
 
 // Android Chrome/Edge return an empty voice list on the very first call —
 // voices only show up once 'voiceschanged' fires, sometimes a beat later.
@@ -108,7 +109,7 @@ function QuestionSection({ question, quiet }) {
         type="button"
         disabled={quiet}
         onClick={() => textToSpeech(question)}
-        className={`mt-2 min-h-11 inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${textLink}`}
+        className={buttonStyle({ variant: 'secondary', size: 'sm', className: 'mt-3 mb-2' })}
       >
         {isSpeaking ? <><VolumeX className="w-4 h-4" /> Stop reading</> : <><Volume2 className="w-4 h-4" /> Read aloud</>}
       </button>

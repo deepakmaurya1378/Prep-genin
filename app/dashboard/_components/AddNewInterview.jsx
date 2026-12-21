@@ -1,6 +1,5 @@
 "use client";
 import React, { useState } from "react";
-import { v4 as uuid4 } from "uuid";
 import {
   Dialog,
   DialogContent,
@@ -13,12 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sparkles, Briefcase, Code2, Clock, Plus } from "lucide-react";
 import RobotLoader from "@/components/RobotLoader";
-import { MockInterview } from "@/utils/schema";
-import { useUser } from "@clerk/nextjs";
-import moment from "moment";
-import { db } from "@/utils/db";
+import { createInterview } from "@/utils/api";
 import { useRouter } from "next/navigation";
-import { generateInterviewContent } from "@/utils/GrokAIModal";
 import { toast } from "sonner";
 
 const LOADING_STEPS = [
@@ -36,7 +31,6 @@ function AddNewInterview() {
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const router = useRouter();
-  const { user } = useUser();
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -52,39 +46,16 @@ function AddNewInterview() {
       });
     }, 1200);
 
-    const questionCount = process.env.NEXT_PUBLIC_INTERVIEW_QUESTIONS_COUNT || 5;
-    const inputPrompt = `Job Position: ${jobPosition}, Job Description/Tech Stack: ${jobDesc}, Years of Experience: ${jobExperience}. Generate exactly ${questionCount} interview questions with detailed answers in a JSON array. Each item must have 'question' and 'answer' fields. Return only valid JSON array, no extra text.`;
-
     try {
-      const MockJsonResp = await generateInterviewContent(inputPrompt);
-
-      if (MockJsonResp) {
-        const resp = await db
-          .insert(MockInterview)
-          .values({
-            mockId: uuid4(),
-            jsonMockResp: MockJsonResp,
-            jobPosition,
-            jobDesc,
-            jobExperience,
-            createdBy: user.emailAddresses?.[0]?.emailAddress,
-            createdAt: moment().format("DD_MM_YYYY"),
-          })
-          .returning({ mockId: MockInterview.mockId });
-
-        if (resp) {
-          clearInterval(stepInterval);
-          toast.success("🎯 Interview created successfully!");
-          setOpenDialog(false);
-          router.push("/dashboard/interview/" + resp[0]?.mockId);
-        }
-      } else {
-        toast.error("Failed to generate questions. Please try again.");
-      }
+      const { mockId } = await createInterview({ jobPosition, jobDesc, jobExperience });
+      clearInterval(stepInterval);
+      toast.success("🎯 Interview created successfully!");
+      setOpenDialog(false);
+      router.push("/dashboard/interview/" + mockId);
     } catch (error) {
       clearInterval(stepInterval);
       console.error("Error generating interview:", error);
-      toast.error("Something went wrong. Please check your connection and try again.");
+      toast.error(error.status ? error.message : "Please check your connection and try again.");
     }
 
     setLoading(false);
@@ -206,15 +177,13 @@ function AddNewInterview() {
               <div className="flex gap-3 justify-end pt-2">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
                   onClick={handleClose}
-                  className="rounded-xl font-semibold text-slate-600 dark:text-slate-400"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-semibold shadow-md shadow-blue-500/25 flex items-center gap-2"
                 >
                   <Sparkles className="w-4 h-4" />
                   Generate Interview

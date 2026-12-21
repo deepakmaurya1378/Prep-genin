@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { buttonStyle } from "@/components/ui/button";
 import Link from "next/link";
 import { Search, ChevronDown, MessageCircle } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -108,8 +109,8 @@ export default function FaqPage() {
             <p className="text-sm text-slate-600 dark:text-slate-300">Didn&apos;t find your answer?</p>
           </div>
           <div className="flex gap-2">
-            <Link href="/help" className="h-10 px-4 inline-flex items-center rounded-xl border border-slate-200 dark:border-white/10 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/5">Help Center</Link>
-            <Link href="/contact" className="h-10 px-4 inline-flex items-center rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Contact us</Link>
+            <Link href="/help" className={buttonStyle({ variant: "secondary" })}>Help Center</Link>
+            <Link href="/contact" className={buttonStyle()}>Contact us</Link>
           </div>
         </div>
       </div>

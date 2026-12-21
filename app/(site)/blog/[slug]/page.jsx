@@ -1,4 +1,5 @@
 import React from "react";
+import { buttonStyle } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -53,7 +54,7 @@ export default async function BlogPost({ params }) {
         <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 p-6 text-white">
           <p className="font-bold">Put it into practice</p>
           <p className="text-sm text-blue-100 mt-1 mb-4">Answer real questions for your role and get scored feedback.</p>
-          <Link href="/dashboard" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-white text-slate-900 text-sm font-semibold">
+          <Link href="/dashboard" className={buttonStyle({ variant: "secondary" })}>
             Start practising <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

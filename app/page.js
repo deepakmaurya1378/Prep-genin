@@ -1,4 +1,5 @@
 import React from "react";
+import { buttonStyle } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowRight, Briefcase, Check, Mic, Video } from "lucide-react";
 
@@ -53,14 +54,11 @@ const STEPS = [
 
 const heading = `${jakarta.className} tracking-[-0.035em] leading-[1.06] text-balance`;
 
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current";
-
 function PrimaryLink({ children }) {
   return (
     <Link
       href="/dashboard"
-      className={`group inline-flex items-center justify-center gap-2 h-14 px-8 rounded-full bg-[#0d1638] text-white dark:bg-white dark:text-[#0d1638] font-semibold transition-transform duration-200 hover:-translate-y-0.5 ${focusRing}`}
+      className={buttonStyle({ size: "lg", className: "group" })}
     >
       {children}
       <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -100,7 +98,7 @@ export default function Home() {
               <PrimaryLink>Get started free</PrimaryLink>
               <a
                 href="#how-it-works"
-                className={`inline-flex items-center justify-center h-14 px-8 rounded-full bg-[#dbe6ff] hover:bg-[#c8d8ff] dark:bg-white/10 dark:hover:bg-white/20 font-semibold transition-colors ${focusRing}`}
+                className={buttonStyle({ variant: "secondary", size: "lg" })}
               >
                 How it works
               </a>
@@ -250,13 +248,7 @@ export default function Home() {
             <p className="mt-4 mb-7 text-lg leading-relaxed text-white/85 max-w-md">
               Create your first mock interview in under a minute. It&apos;s free.
             </p>
-            <Link
-              href="/dashboard"
-              className={`group inline-flex items-center justify-center gap-2 h-14 px-8 rounded-full bg-white text-[#0d1638] font-semibold transition-transform duration-200 hover:-translate-y-0.5 ${focusRing}`}
-            >
-              Start practising
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <PrimaryLink>Start practising</PrimaryLink>
           </div>
           <div className="w-full lg:max-w-md lg:ml-auto rounded-3xl bg-white text-[#0d1638] p-6 sm:p-7">
             <h3 className="text-lg font-semibold">All you need</h3>

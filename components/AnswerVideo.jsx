@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Cloud, CloudUpload, Columns2, Download, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { chip } from "@/components/interviewStyles";
+import { buttonStyle } from "@/components/ui/button";
 import { deleteAttempt, listAttempts } from "@/utils/videoStore";
 import { deleteCloudAttempt, listCloudAttempts, uploadAttempt } from "@/utils/cloudVideos";
 
@@ -159,7 +160,7 @@ export default function AnswerVideo({ interviewId, question, version = 0, name =
     setBusy(false);
   };
 
-  const action = `inline-flex items-center gap-1.5 h-11 lg:h-9 px-3 ${chip(false)}`;
+  const action = buttonStyle({ variant: "secondary", size: "sm", className: "min-h-11 lg:min-h-9" });
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">

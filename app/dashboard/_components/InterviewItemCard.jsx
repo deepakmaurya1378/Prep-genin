@@ -10,9 +10,7 @@ import {
 import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 import { Briefcase, Calendar, Award, Trash2 } from 'lucide-react'
-import { db } from '@/utils/db'
-import { MockInterview, UserAnswer } from '@/utils/schema'
-import { eq } from 'drizzle-orm'
+import { deleteInterview } from '@/utils/api'
 import { toast } from 'sonner'
 import { SpotlightCard } from '@/components/motion'
 import { deleteInterviewVideos } from '@/utils/videoStore'
@@ -34,8 +32,7 @@ function InterviewItemCard({ interview, onDeleted }) {
     const onDelete = async () => {
         setDeleting(true);
         try {
-            await db.delete(UserAnswer).where(eq(UserAnswer.mockIdRef, interview.mockId));
-            await db.delete(MockInterview).where(eq(MockInterview.mockId, interview.mockId));
+            await deleteInterview(interview.mockId);
             await deleteInterviewVideos(interview.mockId).catch((err) => console.error("Could not delete saved videos:", err));
             await deleteCloudInterview(interview.mockId).catch((err) => {
                 console.error("Could not delete online videos:", err);
@@ -77,23 +74,22 @@ function InterviewItemCard({ interview, onDeleted }) {
         <div className='flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/60'>
           <Button
             size="sm"
-            variant="outline"
-            className='flex-1 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold rounded-xl'
+            variant="secondary"
+            className="flex-1"
             onClick={onFeedback}
           >
             Feedback
           </Button>
           <Button
             size="sm"
-            className='flex-1 bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold rounded-xl shadow-md shadow-blue-500/20'
+            className="flex-1"
             onClick={onRetake}
           >
             Retake
           </Button>
           <Button
             size="sm"
-            variant="outline"
-            className='px-2.5 border-slate-200 dark:border-slate-800 hover:bg-red-50 hover:border-red-200 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:border-red-900 dark:hover:text-red-400 text-slate-500 dark:text-slate-400 rounded-xl'
+            variant="secondary"
             onClick={() => setOpenDeleteDialog(true)}
             aria-label="Delete interview"
           >
@@ -112,10 +108,9 @@ function InterviewItemCard({ interview, onDeleted }) {
             <DialogFooter className="mt-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 disabled={deleting}
                 onClick={() => setOpenDeleteDialog(false)}
-                className="rounded-xl font-semibold text-slate-600 dark:text-slate-400"
               >
                 Cancel
               </Button>
@@ -123,7 +118,7 @@ function InterviewItemCard({ interview, onDeleted }) {
                 type="button"
                 disabled={deleting}
                 onClick={onDelete}
-                className="bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold"
+                variant="danger"
               >
                 {deleting ? "Deleting..." : "Delete"}
               </Button>

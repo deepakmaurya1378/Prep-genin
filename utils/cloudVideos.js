@@ -1,17 +1,12 @@
 // Copies answer videos to private cloud storage so they can be watched on any device.
 // Everything goes through /api/videos, which only works for the signed-in user.
 
+import { request } from "./api";
+
 const MAX_BYTES = 100 * 1024 * 1024; // Cloudinary free plan limit per video
 const cache = new Map(); // interviewId -> promise of { enabled, videos }
 
-async function api(method, { query = "", body } = {}) {
-  const res = await fetch(`/api/videos${query}`, {
-    method,
-    ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-  });
-  if (!res.ok) throw Object.assign(new Error(`Video storage returned ${res.status}`), { status: res.status });
-  return res.json();
-}
+const api = (method, { query = "", body } = {}) => request(method, `/api/videos${query}`, body);
 
 /** Short stable id for a question, so its text never appears in a file name. */
 async function questionId(question) {

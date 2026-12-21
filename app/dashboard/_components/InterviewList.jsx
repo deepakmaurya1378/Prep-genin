@@ -1,29 +1,21 @@
 "use client"
-import { MockInterview } from '@/utils/schema';
-import { useUser } from '@clerk/nextjs'
 import React, { useState,useEffect } from 'react'
-import { db } from '@/utils/db';
-import { eq, desc } from 'drizzle-orm';
+import { fetchInterviews } from '@/utils/api';
 import InterviewItemCard from './InterviewItemCard';
 import { motion, AnimatePresence } from 'framer-motion';
 import RobotLoader from '@/components/RobotLoader';
 
 function InterviewList() {
 
-    const { user } = useUser();
     const [interviewList, setInterviewList] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        user && GetInterviewList();
-    },[user])
+        GetInterviewList();
+    },[])
     const GetInterviewList = async () => {
         try {
-            const result = await db.select()
-                .from(MockInterview)
-                .where(eq(MockInterview.createdBy,user.emailAddresses?.[0]?.emailAddress))
-                .orderBy(desc(MockInterview.id))
-            setInterviewList(result);
+            setInterviewList(await fetchInterviews());
         } catch (error) {
             console.error("Error loading interviews:", error);
         } finally {

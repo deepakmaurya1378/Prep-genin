@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { buttonStyle } from "@/components/ui/button";
 import Link from "next/link";
 import { Mail, HelpCircle, MessageCircle, Send, CheckCircle2 } from "lucide-react";
 import PageHero from "@/components/site/PageHero";
@@ -43,7 +44,7 @@ export default function Contact() {
                   Press send there to deliver your message. If nothing opened, email us at{" "}
                   <span className="font-semibold text-slate-700 dark:text-slate-200 select-all">{CONTACT_EMAIL}</span>.
                 </p>
-                <button type="button" onClick={() => setSent(false)} className="mt-5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                <button type="button" onClick={() => setSent(false)} className={buttonStyle({ variant: "secondary", className: "mt-5" })}>
                   Write another message
                 </button>
               </div>
@@ -82,7 +83,7 @@ export default function Contact() {
                   <button
                     type="submit"
                     disabled={!CONTACT_EMAIL}
-                    className="btn-shine h-11 px-6 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold shadow-md shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={buttonStyle()}
                   >
                     <Send className="w-4 h-4" /> Send message
                   </button>

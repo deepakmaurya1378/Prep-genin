@@ -1,4 +1,5 @@
 import React from "react";
+import { buttonStyle } from "@/components/ui/button";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import Logo, { LogoMark, jakarta } from "@/components/Logo";
@@ -70,7 +71,7 @@ export default function Press() {
               <a
                 href="/icon.svg"
                 download="prepgenin-icon.svg"
-                className="self-start h-10 px-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold"
+                className={buttonStyle({ className: "self-start" })}
               >
                 <Download className="w-4 h-4" /> Download app icon (SVG)
               </a>

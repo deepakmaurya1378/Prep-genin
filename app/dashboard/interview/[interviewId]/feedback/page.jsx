@@ -1,16 +1,15 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { eq } from 'drizzle-orm';
 import { ArrowRight, RotateCcw, Video, VideoOff } from 'lucide-react';
-import { UserAnswer } from '@/utils/schema';
-import { db } from '@/utils/db';
+import { fetchAnswers } from '@/utils/api';
 import { groupByQuestion } from '@/utils/answers';
 import { listAttempts } from '@/utils/videoStore';
 import { listCloudAttempts } from '@/utils/cloudVideos';
 import RobotLoader from '@/components/RobotLoader';
 import AnswerVideo from '@/components/AnswerVideo';
-import { card, chip, primary, secondary } from '@/components/interviewStyles';
+import { card, chip } from '@/components/interviewStyles';
+import { buttonStyle } from '@/components/ui/button';
 
 const verdict = (score) => {
   if (score >= 8) return 'Excellent work. Keep it sharp.';
@@ -51,11 +50,7 @@ function Feedback({ params }) {
   const load = async () => {
     setStatus('loading');
     try {
-      const rows = await db
-        .select()
-        .from(UserAnswer)
-        .where(eq(UserAnswer.mockIdRef, interviewId))
-        .orderBy(UserAnswer.id);
+      const rows = await fetchAnswers(interviewId);
       // One entry per question: the latest attempt, with the older ones attached
       const list = groupByQuestion(rows).map((attempts) => ({
         ...attempts[attempts.length - 1],
@@ -85,7 +80,7 @@ function Feedback({ params }) {
 
   if (status === 'error') {
     return (
-      <Message title="Your feedback didn't load" action={<button type="button" onClick={load} className={primary}>Try again</button>}>
+      <Message title="Your feedback didn't load" action={<button type="button" onClick={load} className={buttonStyle()}>Try again</button>}>
         Your answers are safe. Check your internet connection and try again.
       </Message>
     );
@@ -95,7 +90,7 @@ function Feedback({ params }) {
     return (
       <Message
         title="No answers yet"
-        action={<Link href={`/dashboard/interview/${interviewId}`} className={primary}>Start this interview</Link>}
+        action={<Link href={`/dashboard/interview/${interviewId}`} className={buttonStyle()}>Start this interview</Link>}
       >
         Answer at least one question and your scores, tips and videos will appear here.
       </Message>
@@ -202,9 +197,9 @@ function Feedback({ params }) {
             </div>
           </section>
           <div className="shrink-0 flex gap-3">
-            <Link href={`/dashboard/interview/${interviewId}`} className={`${secondary} flex-1`}><RotateCcw className="w-4 h-4" /> Practise again</Link>
+            <Link href={`/dashboard/interview/${interviewId}`} className={buttonStyle({ variant: 'secondary', className: 'flex-1' })}><RotateCcw className="w-4 h-4" /> Practise again</Link>
             {active < answers.length - 1 && (
-              <button type="button" onClick={() => setActive(active + 1)} className={`${secondary} flex-1`}>
+              <button type="button" onClick={() => setActive(active + 1)} className={buttonStyle({ variant: 'secondary', className: 'flex-1' })}>
                 Next answer <ArrowRight className="w-4 h-4" />
               </button>
             )}

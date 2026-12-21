@@ -1,15 +1,15 @@
 "use client";
-import { MockInterview, UserAnswer } from '@/utils/schema';
 import React, { useEffect, useMemo, useState } from 'react';
-import { db } from '@/utils/db';
-import { eq } from 'drizzle-orm';
+import { fetchAnswers, fetchInterview } from '@/utils/api';
+import { parseQuestions } from '@/utils/questions';
 import Webcam from 'react-webcam';
 import { AlertCircle, ArrowRight, FileText, Gauge, Mic, Video, VideoOff, Wifi } from 'lucide-react';
 import Link from 'next/link';
 import RecordVideoSwitch from '@/components/RecordVideoSwitch';
 import { canRecordVideo } from '@/utils/videoRecorder';
 import { latestAnswers } from '@/utils/answers';
-import { card, focus, primary, secondary, textLink } from '@/components/interviewStyles';
+import { card, focus, textLink } from '@/components/interviewStyles';
+import { buttonStyle } from '@/components/ui/button';
 import { useMicCheck } from '@/utils/useMicCheck';
 import { getRecordPref, setCameraChoice, setRecordPref } from '@/utils/videoStore';
 
@@ -21,16 +21,7 @@ const STEPS = [
 
 const MINUTES_PER_QUESTION = 2;
 
-// The stored questions are a JSON array, sometimes wrapped in ```json fences
-function countQuestions(raw) {
-    try {
-        const cleaned = String(raw || '').replace(/```json|```/g, '').trim();
-        const parsed = JSON.parse(cleaned);
-        if (Array.isArray(parsed)) return parsed.length;
-        if (Array.isArray(parsed?.questions)) return parsed.questions.length;
-    } catch { /* fall through */ }
-    return Number(process.env.NEXT_PUBLIC_INTERVIEW_QUESTIONS_COUNT) || null;
-}
+const countQuestions = (raw) => parseQuestions(raw).length || Number(process.env.NEXT_PUBLIC_INTERVIEW_QUESTIONS_COUNT) || null;
 
 function averageRating(answers) {
     const ratings = answers.map((a) => parseFloat(a.rating)).filter(Number.isFinite);
@@ -68,21 +59,15 @@ function Interview({ params }) {
         setLoading(true);
         setError(null);
         try {
-            const result = await db.select().from(MockInterview).where(eq(MockInterview.mockId, interviewId));
-            if (!result[0]) {
-                setError("We couldn't find this interview. It may have been removed.");
-            } else {
-                setInterviewData(result[0]);
-                // Last score is a bonus, so a failure here must not block the page
-                db.select({ question: UserAnswer.question, rating: UserAnswer.rating })
-                    .from(UserAnswer)
-                    .where(eq(UserAnswer.mockIdRef, interviewId))
-                    .orderBy(UserAnswer.id)
-                    .then((rows) => setLastAnswers(latestAnswers(rows)))
-                    .catch((err) => console.error('Could not load the last score:', err));
-            }
+            setInterviewData(await fetchInterview(interviewId));
+            // Last score is a bonus, so a failure here must not block the page
+            fetchAnswers(interviewId)
+                .then((rows) => setLastAnswers(latestAnswers(rows)))
+                .catch((err) => console.error('Could not load the last score:', err));
         } catch (err) {
-            setError("Something went wrong while loading your interview. Please try again.");
+            setError(err.status === 404
+                ? "We couldn't find this interview. It may have been removed."
+                : "Something went wrong while loading your interview. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -221,7 +206,7 @@ function Interview({ params }) {
                                         : 'You can still answer with your voice. '}
                                     To fix this, click the icon next to the web address, allow access, then try again.
                                 </p>
-                                <button type="button" onClick={turnOnDevices} className={`mt-1 min-h-10 font-semibold underline underline-offset-4 rounded ${focus}`}>
+                                <button type="button" onClick={turnOnDevices} className={buttonStyle({ variant: 'secondary', size: 'sm', className: 'mt-2' })}>
                                     Try again
                                 </button>
                             </div>
@@ -237,21 +222,21 @@ function Interview({ params }) {
                             {setupDone ? (
                                 <>
                                     <div className={camera === 'off' ? '' : 'sm:col-span-2'}>
-                                        {startLink('Start interview', `w-full ${primary}`, <ArrowRight className="w-4 h-4" />)}
+                                        {startLink('Start interview', buttonStyle({ className: 'w-full' }), <ArrowRight className="w-4 h-4" />)}
                                     </div>
                                     {camera === 'off' && (
-                                        <button type="button" onClick={turnOnDevices} className={secondary}>
+                                        <button type="button" onClick={turnOnDevices} className={buttonStyle({ variant: 'secondary' })}>
                                             <Video className="w-4 h-4" /> Turn camera on
                                         </button>
                                     )}
                                 </>
                             ) : (
                                 <>
-                                    <button type="button" onClick={turnOnDevices} disabled={camera === 'starting'} className={primary}>
+                                    <button type="button" onClick={turnOnDevices} disabled={camera === 'starting'} className={buttonStyle()}>
                                         <Video className="w-4 h-4" />
                                         {camera === 'starting' ? 'Allow access in your browser…' : 'Turn on camera and mic'}
                                     </button>
-                                    {startLink('Continue with voice only', `w-full ${secondary}`)}
+                                    {startLink('Continue with voice only', buttonStyle({ variant: 'secondary', className: 'w-full' }))}
                                 </>
                             )}
                         </div>
