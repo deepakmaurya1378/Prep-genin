@@ -1,7 +1,8 @@
 // Local copy of answer videos (IndexedDB). utils/cloudVideos.js handles the private online copy.
 const DB_NAME = "prepgenin-videos";
 const STORE = "answers";
-const PREF_KEY = "prepgenin-record-video";
+const PREF_KEY = "prepgenin-record-video-2";
+const OLD_PREF_KEY = "prepgenin-record-video"; // its "0" was also written by accident, so only "1" is trusted
 
 const keyFor = (interviewId, question) => `${interviewId}::${question}`;
 
@@ -58,7 +59,7 @@ export const deleteInterviewVideos = (interviewId) =>
   run("readwrite", (s) => s.delete(IDBKeyRange.bound(`${interviewId}::`, `${interviewId}::\uffff`)));
 
 export const getRecordPref = () => {
-  try { return localStorage.getItem(PREF_KEY) === "1"; } catch { return false; }
+  try { return (localStorage.getItem(PREF_KEY) ?? localStorage.getItem(OLD_PREF_KEY)) === "1"; } catch { return false; }
 };
 export const setRecordPref = (on) => {
   try { localStorage.setItem(PREF_KEY, on ? "1" : "0"); } catch { /* private mode */ }
