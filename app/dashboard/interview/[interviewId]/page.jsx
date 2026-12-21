@@ -114,10 +114,8 @@ function Interview({ params }) {
         if (on) turnOnDevices();
     };
 
-    const turnCameraOff = () => {
-        setCamera('off');
-        if (recordVideo) toggleRecordVideo(false); // nothing to record without a camera
-    };
+    // Leaves the recording choice alone, so it still applies when the camera comes back on
+    const turnCameraOff = () => setCamera('off');
 
     const techStack = useMemo(
         () => (interviewData?.jobDesc || '').split(/[,/|]/).map((t) => t.trim()).filter(Boolean),
@@ -137,7 +135,7 @@ function Interview({ params }) {
             aria-disabled={disabled}
             onClick={(e) => {
                 if (disabled) e.preventDefault();
-                else setCameraChoice(camera === 'on');
+                else setCameraChoice(cameraShown); // a camera that is still starting counts as on
             }}
             className={`${className} ${disabled ? 'opacity-50 pointer-events-none' : ''}`}
         >
@@ -175,7 +173,7 @@ function Interview({ params }) {
                             ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
                                     <VideoOff className="w-8 h-8" strokeWidth={1.5} />
-                                    <p className="text-sm">{camera === 'blocked' ? 'Camera access is blocked' : 'Your camera is off'}</p>
+                                    <p className="text-sm">{camera === 'blocked' ? 'Camera access is blocked' : recordVideo ? 'Turn on your camera to record video' : 'Your camera is off'}</p>
                                 </div>
                             )}
 

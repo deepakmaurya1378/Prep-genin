@@ -60,11 +60,9 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
     setVideoSupported(supported);
     setSilentVideo(isPhoneOrTablet());
     const camera = getCameraChoice();
-    if (camera === 'on') setWebCamEnabled(true);
-    if (camera !== 'off' && supported && getRecordPref()) {
-      setRecordVideo(true);
-      setWebCamEnabled(true);
-    }
+    const record = supported && getRecordPref();
+    setRecordVideo(record);
+    setWebCamEnabled(camera === 'on' || (record && camera !== 'off'));
   }, []);
 
   const toggleRecordVideo = (on) => {
@@ -509,10 +507,11 @@ Based on the above interview question and user answer, provide a rating (1-10) a
       await uploadAttempt(interviewId, question, attempt);
       setVideoVersion((v) => v + 1);
     } catch (err) {
-      if (err.status === 503 && savedHere) return; // online storage isn't set up
       console.error('Uploading the video failed:', err);
       toast.warning(savedHere
-        ? 'Video saved in this browser, but not online yet. You can upload it from the player.'
+        ? err.status === 503
+          ? 'Video saved in this browser only. Online storage is not set up on this site.'
+          : 'Video saved in this browser, but not online yet. You can upload it from the player.'
         : 'Your answer was saved, but the video could not be.');
     }
   };
@@ -566,7 +565,14 @@ Based on the above interview question and user answer, provide a rating (1-10) a
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
               <VideoOff className="w-8 h-8" strokeWidth={1.5} />
-              <p className="text-sm">Your camera is off</p>
+              <p className="text-sm">{recordVideo ? 'Turn on your camera to record video' : 'Your camera is off'}</p>
+            </div>
+          )}
+
+          {webCamEnabled && videoSupported && !recordVideo && !busy && (
+            <div className="absolute top-3 left-3 flex items-center gap-3 h-11 pl-3 pr-1.5 rounded-xl bg-[#0a0e18]/85 text-slate-100 text-sm">
+              Video isn&apos;t being recorded
+              <button type="button" onClick={() => toggleRecordVideo(true)} className={`h-8 px-3 ${chip(true)}`}>Record it</button>
             </div>
           )}
 
