@@ -20,14 +20,14 @@ const FAQ = [
     group: "Camera, microphone and browsers",
     items: [
       { q: "Which browser should I use?", a: "Chrome or Edge give the best voice input, on desktop and Android. Safari and Firefox work too: there, your answer is transcribed on your device after you stop recording, which can take a few seconds (and a one-time model download)." },
-      { q: "Do I need a webcam?", a: "No. The camera is optional and only shows you a preview of yourself, like a real video interview. You can answer every question with just a microphone." },
+      { q: "Do I need a webcam?", a: "No. The camera is optional. It shows you a preview of yourself, and you can choose to record your answers on video. You can answer every question with just a microphone." },
       { q: "My microphone isn't working. What should I do?", a: "Check that your browser has microphone permission for this site (click the lock icon in the address bar), close other apps using the mic, and reload the page. The Help Center has a full checklist." },
     ],
   },
   {
     group: "Privacy",
     items: [
-      { q: "Do you record or store my video?", a: "No. Your webcam feed is shown only to you in your browser. It is never recorded, saved or uploaded." },
+      { q: "Do you record or store my video?", a: "Only if you turn on “Record video of my answers”. The videos are saved privately to your account and in your browser, so you can watch them back on any device where you sign in. You can download or delete each one at any time." },
       { q: "What do you store?", a: "Your account details, the interviews you create, the text of your answers and the AI feedback. See the Privacy Policy for details." },
       { q: "Can I delete an interview?", a: "Yes. Use the delete button on any interview card in your dashboard. This removes the interview, your answers and the feedback." },
     ],

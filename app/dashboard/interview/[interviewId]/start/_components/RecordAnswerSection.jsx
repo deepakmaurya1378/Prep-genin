@@ -1,19 +1,22 @@
 'use client';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { db } from '@/utils/db';
-import { and, eq } from 'drizzle-orm';
 import Webcam from 'react-webcam';
-import { Button } from '@/components/ui/button';
-import { Mic, StopCircle, Video, VideoOff, RefreshCw, WebcamIcon } from 'lucide-react';
+import { AlertCircle, Mic, RefreshCw, Square, Video, VideoOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { generateInterviewContent } from '@/utils/GrokAIModal';
 import { transcribeAudioBlob } from '@/utils/whisperFallback';
 import { UserAnswer } from '@/utils/schema';
 import { useUser } from '@clerk/nextjs';
-import RobotLoader from '@/components/RobotLoader';
+import { card, chip, focus, primary } from '@/components/interviewStyles';
 import moment from 'moment';
+import AnswerVideo from '@/components/AnswerVideo';
+import RecordVideoSwitch from '@/components/RecordVideoSwitch';
+import { canRecordVideo, isPhoneOrTablet, startVideoRecording } from '@/utils/videoRecorder';
+import { uploadAttempt } from '@/utils/cloudVideos';
+import { getCameraChoice, getRecordPref, saveAttempt, setRecordPref } from '@/utils/videoStore';
 
-function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, interviewData, onAnswerSaved }) {
+function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, interviewData, onAnswerSaved, onBusyChange, onResult }) {
   const [userAnswer, setUserAnswer] = useState('');
   const [interimText, setInterimText] = useState('');
   const { user } = useUser();
@@ -24,6 +27,21 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
   const [audioLevel, setAudioLevel] = useState(0);
   const [transcribing, setTranscribing] = useState(false);
   const [modelProgress, setModelProgress] = useState(null);
+  const [result, setResult] = useState(null); // score of the answer just given
+  const [videoCount, setVideoCount] = useState(0);
+  const [view, setView] = useState('camera'); // camera | recordings
+  const [scoringFailed, setScoringFailed] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+
+  // Video of the answer (optional)
+  const [recordVideo, setRecordVideo] = useState(false);
+  const [videoSupported, setVideoSupported] = useState(false);
+  const [silentVideo, setSilentVideo] = useState(false);
+  const [isFilming, setIsFilming] = useState(false);
+  const [videoVersion, setVideoVersion] = useState(0); // bumps when a new video is saved
+  const webcamRef = useRef(null);
+  const filmingRef = useRef(null); // promise of the running recorder
+  const videoBlobRef = useRef(null); // promise of the finished video, waiting for the answer to be saved
 
   const recognitionRef = useRef(null);
   const mediaRecorderRef = useRef(null);
@@ -35,6 +53,63 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
   const wantRecordingRef = useRef(false); // tracks user intent, so we can auto-restart after mobile browsers auto-stop
   const restartTimeoutRef = useRef(null);
   const sessionFinalTextRef = useRef(''); // cumulative final text already appended for the CURRENT recognition instance
+
+  // Pick up the choice made on the previous screen
+  useEffect(() => {
+    const supported = canRecordVideo();
+    setVideoSupported(supported);
+    setSilentVideo(isPhoneOrTablet());
+    const camera = getCameraChoice();
+    if (camera === 'on') setWebCamEnabled(true);
+    if (camera !== 'off' && supported && getRecordPref()) {
+      setRecordVideo(true);
+      setWebCamEnabled(true);
+    }
+  }, []);
+
+  const toggleRecordVideo = (on) => {
+    setRecordVideo(on);
+    setRecordPref(on);
+    if (on) setWebCamEnabled(true);
+  };
+
+  const startFilming = () => {
+    videoBlobRef.current = null;
+    const stream = webcamRef.current?.video?.srcObject;
+    if (!recordVideo || !webCamEnabled) return;
+    if (!stream) {
+      toast.warning('The camera is not ready yet, so this answer has no video.');
+      return;
+    }
+    setIsFilming(true);
+    filmingRef.current = startVideoRecording(stream).catch((err) => {
+      console.error('Video recording failed:', err);
+      toast.warning('Video could not be recorded. Your spoken answer still counts.');
+      setIsFilming(false);
+      return null;
+    });
+  };
+
+  // Stops the camera recording and keeps the result until the answer is saved
+  const stopFilming = () => {
+    const running = filmingRef.current;
+    if (!running) return;
+    filmingRef.current = null;
+    setIsFilming(false);
+    videoBlobRef.current = running.then((r) => r?.stop() ?? null);
+  };
+
+  const busy = isRecording || transcribing || loading;
+  useEffect(() => { onBusyChange?.(busy); }, [busy]);
+  useEffect(() => { onResult?.(result); }, [result]);
+
+  useEffect(() => {
+    if (!isRecording) return;
+    setSeconds(0);
+    const startedAt = Date.now();
+    const id = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 500);
+    return () => clearInterval(id);
+  }, [isRecording]);
 
   // Animate waveform using Web Audio API. Pass an existing MediaStream to
   // analyze it directly — IMPORTANT on mobile: requesting a second,
@@ -162,6 +237,7 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
       startWaveform(stream); // reuse the same stream instead of opening a second mic capture
     } catch (err) {
       console.error('Mic access failed:', err);
+      stopFilming();
       setMicError('Microphone access denied or unavailable. Please allow microphone permissions and try again.');
       toast.error('Microphone permission denied.');
     }
@@ -189,6 +265,7 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
     // Mic access + Speech Recognition both require a secure context.
     // On a phone this bites people testing over a plain http://<lan-ip> address.
     if (!window.isSecureContext) {
+      stopFilming();
       setMicError('Voice input needs a secure connection (https://). It won\'t work over a plain http:// address, even on your local network.');
       toast.error('Insecure connection — voice input is blocked.');
       return;
@@ -265,6 +342,7 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
         wantRecordingRef.current = false;
         setIsRecording(false);
         stopWaveform();
+        stopFilming();
       }
     };
 
@@ -321,8 +399,12 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
 
   const StartStopRecording = () => {
     if (isRecording) {
+      stopFilming();
       stopRecording();
     } else {
+      setResult(null);
+      setScoringFailed(false);
+      startFilming();
       startRecording();
     }
   };
@@ -331,12 +413,18 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
   useEffect(() => {
     setUserAnswer('');
     setInterimText('');
+    setResult(null);
+    setScoringFailed(false);
+    setView('camera');
     if (isRecording) stopRecording();
+    stopFilming();
+    videoBlobRef.current = null; // an unfinished answer is dropped, and so is its video
   }, [activeQuestionIndex]);
 
   // Make sure a pending auto-restart doesn't fire after the component is gone
   useEffect(() => {
     return () => {
+      stopFilming();
       wantRecordingRef.current = false;
       if (restartTimeoutRef.current) clearTimeout(restartTimeoutRef.current);
       if (recognitionRef.current) recognitionRef.current.stop();
@@ -360,6 +448,9 @@ function RecordAnswerSection({ mockInterviewQuestion, activeQuestionIndex, inter
   const UpdateUserAnswer = async () => {
     if (!userAnswer?.trim() || userAnswer.trim().length <= 5) return;
     setLoading(true);
+    setScoringFailed(false);
+    const videoBlob = videoBlobRef.current;
+    videoBlobRef.current = null;
 
     const feedbackPrompt = `Question: ${mockInterviewQuestion[activeQuestionIndex]?.question}
 User Answer: ${userAnswer}
@@ -373,15 +464,8 @@ Based on the above interview question and user answer, provide a rating (1-10) a
 
       const question = mockInterviewQuestion[activeQuestionIndex]?.question;
 
-      // Re-recording an answer should replace the previous attempt for this
-      // question, not add a duplicate row alongside it.
-      await db.delete(UserAnswer).where(
-        and(
-          eq(UserAnswer.mockIdRef, interviewData?.mockId),
-          eq(UserAnswer.question, question)
-        )
-      );
-
+      // Every attempt is kept so progress can be reviewed later. Scores use the
+      // latest attempt per question (see utils/answers.js).
       const resp = await db.insert(UserAnswer).values({
         mockIdRef: interviewData?.mockId,
         question,
@@ -394,163 +478,183 @@ Based on the above interview question and user answer, provide a rating (1-10) a
       });
 
       if (resp) {
-        toast.success('✅ Answer recorded & analyzed!');
+        setResult({ rating: JsonFeedbackResp?.rating, feedback: JsonFeedbackResp?.feedback });
         setUserAnswer('');
         setInterimText('');
         onAnswerSaved?.();
+
+        const blob = await videoBlob;
+        if (blob) saveVideo(question, { blob, rating: JsonFeedbackResp?.rating, createdAt: Date.now() });
       }
     } catch (err) {
       console.error('Error generating feedback:', err);
-      toast.error('Failed to analyze answer. Please try again.');
+      toast.error('Your answer could not be scored.');
+      setScoringFailed(true);
+      videoBlobRef.current = videoBlob; // keep the video for the next try
     }
 
     setLoading(false);
   };
 
-  // Waveform bars
-  const bars = 12;
-  const getBarHeight = (index) => {
-    if (!isRecording) return 4;
-    const offset = Math.sin((Date.now() / 200 + index) * 1.5) * 0.5 + 0.5;
-    return Math.max(4, (audioLevel / 255) * 40 * offset + 6);
+  // Keeps a copy in this browser first, then uploads in the background so the
+  // next question isn't held up. A failed upload can be retried from the player.
+  const saveVideo = async (question, attempt) => {
+    const interviewId = interviewData?.mockId;
+    const savedHere = await saveAttempt(interviewId, question, attempt).then(() => true, (err) => {
+      console.error('Saving the video in this browser failed:', err);
+      return false;
+    });
+    if (savedHere) setVideoVersion((v) => v + 1);
+    try {
+      await uploadAttempt(interviewId, question, attempt);
+      setVideoVersion((v) => v + 1);
+    } catch (err) {
+      if (err.status === 503 && savedHere) return; // online storage isn't set up
+      console.error('Uploading the video failed:', err);
+      toast.warning(savedHere
+        ? 'Video saved in this browser, but not online yet. You can upload it from the player.'
+        : 'Your answer was saved, but the video could not be.');
+    }
   };
 
+  const BARS = 16;
+  const barScale = (i) => {
+    if (!isRecording) return 0.2;
+    const wave = Math.sin((Date.now() / 200 + i) * 1.5) * 0.5 + 0.5;
+    return Math.max(0.2, Math.min(1, (audioLevel / 255) * 1.8 * wave + 0.2));
+  };
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const transcript = userAnswer || interimText;
+  const showRecordings = view === 'recordings' && videoCount > 0;
+
   return (
-    <div className="flex flex-col items-center justify-center my-10 w-full">
-      {/* Camera + Recording Card */}
-      <div className="relative flex flex-col items-center justify-center p-4 rounded-3xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl w-full max-w-lg overflow-hidden">
-
-        {/* REC LIVE Badge */}
-        {isRecording && (
-          <div className="absolute top-5 left-5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500 text-white text-xs font-bold shadow-lg shadow-red-500/30">
-            <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-            <span>REC LIVE</span>
-          </div>
-        )}
-
-        {/* Webcam or Placeholder */}
-        {webCamEnabled ? (
-          <Webcam
-            onUserMedia={() => setWebCamEnabled(true)}
-            onUserMediaError={() => setWebCamEnabled(false)}
-            mirrored={true}
-            className="rounded-2xl border border-slate-200 dark:border-slate-700 shadow-md w-full h-[280px] object-cover"
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center h-[280px] w-full rounded-2xl bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-800/70 dark:to-slate-900/50 border border-dashed border-slate-300 dark:border-slate-700 text-slate-400">
-            <WebcamIcon className="h-14 w-14 mb-3 opacity-30" />
-            <p className="text-xs font-semibold text-slate-400">Camera Preview Disabled</p>
-            <p className="text-xs text-slate-300 dark:text-slate-600 mt-1">Your video is never recorded</p>
-          </div>
-        )}
-
-        {/* Waveform Visualizer */}
-        <div className="flex items-center justify-center gap-1 mt-5 h-10">
-          {Array.from({ length: bars }).map((_, i) => (
-            <div
-              key={i}
-              className={`rounded-full transition-all duration-100 ${isRecording
-                  ? 'bg-gradient-to-t from-blue-500 to-indigo-400'
-                  : 'bg-slate-200 dark:bg-slate-700'
-                }`}
-              style={{
-                width: '4px',
-                height: isRecording ? `${getBarHeight(i)}px` : '4px',
-                transition: 'height 0.1s ease',
-              }}
-            />
-          ))}
+    <section aria-label="Your answer" className={`${card} h-full p-4 flex flex-col`}>
+      {videoCount > 0 && (
+        <div className="mb-3 flex gap-1.5">
+          <button type="button" aria-pressed={!showRecordings} onClick={() => setView('camera')} className={`h-11 lg:h-9 px-4 ${chip(!showRecordings)}`}>
+            Camera
+          </button>
+          <button type="button" aria-pressed={showRecordings} disabled={busy} onClick={() => setView('recordings')} className={`h-11 lg:h-9 px-4 ${chip(showRecordings)}`}>
+            My recordings ({videoCount})
+          </button>
         </div>
+      )}
 
-        {/* Live Transcript Box */}
-        {(userAnswer || interimText) && (
-          <div className="w-full mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 max-h-28 overflow-y-auto leading-relaxed">
-            <span className="font-bold text-blue-600 dark:text-blue-400 block mb-1.5 text-xs uppercase tracking-wide">Live Transcript</span>
-            <span>{userAnswer}</span>
-            {interimText && (
-              <span className="text-slate-400 dark:text-slate-500 italic"> {interimText}</span>
-            )}
-          </div>
-        )}
-
-        {/* Mic Error Message */}
-        {micError && (
-          <div className="w-full mt-3 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 text-xs text-red-700 dark:text-red-300">
-            ⚠️ {micError}
-          </div>
-        )}
-
-        {/* On-device transcription status (Safari/iOS/Firefox fallback) */}
-        {transcribing && (
-          <div className="w-full mt-3 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
-            {modelProgress !== null
-              ? `Downloading on-device speech model (${modelProgress}%, first time only)...`
-              : 'Transcribing your answer on-device...'}
-          </div>
-        )}
-
-        {/* Robots scoring the answer */}
-        {loading && (
-          <div className="w-full mt-4 py-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/40 flex justify-center">
-            <RobotLoader scene="grading" size="sm" />
-          </div>
-        )}
-
-        {/* Control Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mt-5 w-full">
-          <Button
-            variant="outline"
-            onClick={() => setWebCamEnabled(!webCamEnabled)}
-            className="rounded-xl border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold px-4"
-          >
-            {webCamEnabled ? (
-              <span className="flex items-center gap-1.5"><VideoOff className="w-4 h-4 text-red-500" /> Disable Camera</span>
-            ) : (
-              <span className="flex items-center gap-1.5"><Video className="w-4 h-4 text-blue-500" /> Enable Camera</span>
-            )}
-          </Button>
-
-          <Button
-            disabled={loading || transcribing}
-            onClick={StartStopRecording}
-            className={`rounded-xl text-xs font-semibold px-5 transition-all shadow-md ${isRecording
-                ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/25'
-                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25'
-              }`}
-          >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin" /> Analyzing...
-              </span>
-            ) : transcribing ? (
-              <span className="flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin" /> Transcribing...
-              </span>
-            ) : isRecording ? (
-              <span className="flex items-center gap-2">
-                <StopCircle className="w-4 h-4" /> Stop Recording
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <Mic className="w-4 h-4" /> Record Answer
-              </span>
-            )}
-          </Button>
-        </div>
-
-        {/* Helper Text */}
-        <p className="text-xs text-slate-400 dark:text-slate-500 mt-3 text-center">
-          {isRecording
-            ? '🎙️ Listening... Speak clearly into your microphone'
-            : transcribing
-              ? '🧠 Converting your speech to text on-device...'
-              : loading
-                ? '⚡ AI is analyzing your answer...'
-                : 'Click "Record Answer" to start speaking'}
-        </p>
+      {/* Both views stay mounted, so the camera keeps running behind the recordings */}
+      <div className={showRecordings ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
+        <AnswerVideo
+          interviewId={interviewData?.mockId}
+          question={mockInterviewQuestion[activeQuestionIndex]?.question}
+          version={videoVersion}
+          name={`answer-${activeQuestionIndex + 1}`}
+          onCount={setVideoCount}
+        />
       </div>
-    </div>
+
+      <div className={showRecordings ? 'hidden' : 'flex-1 min-h-0 flex flex-col'}>
+        <div className="relative aspect-video lg:aspect-auto lg:flex-1 lg:min-h-[120px] rounded-xl overflow-hidden border border-white/[0.06] bg-[#0a0e18]">
+          {webCamEnabled ? (
+            <Webcam
+              ref={webcamRef}
+              onUserMediaError={() => {
+                setWebCamEnabled(false);
+                toast.error('Camera unavailable. Allow camera access in your browser and try again.');
+              }}
+              mirrored={true}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-400">
+              <VideoOff className="w-8 h-8" strokeWidth={1.5} />
+              <p className="text-sm">Your camera is off</p>
+            </div>
+          )}
+
+          <div className="absolute bottom-3 left-3 flex items-center gap-2.5 h-9 px-3 rounded-lg bg-[#0a0e18]/85 text-slate-100 text-sm">
+            {isRecording
+              ? <span className="w-2 h-2 rounded-full bg-red-500 motion-safe:animate-pulse" />
+              : <Mic className="w-4 h-4" />}
+            {isRecording && (
+              <span aria-hidden="true" className="hidden sm:flex items-center gap-[3px] h-4">
+                {Array.from({ length: BARS }).map((_, i) => (
+                  <span key={i} className="w-[3px] h-full rounded-full bg-indigo-300 transition-transform duration-100" style={{ transform: `scaleY(${barScale(i)})` }} />
+                ))}
+              </span>
+            )}
+            {isRecording ? (
+              <span className="tabular-nums">{isFilming ? 'Recording video' : 'Recording voice'} · {clock}</span>
+            ) : (
+              <span>{transcribing ? 'Writing your transcript' : loading ? 'Scoring your answer' : 'Ready when you are'}</span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={isFilming}
+            onClick={() => setWebCamEnabled(!webCamEnabled)}
+            aria-label={webCamEnabled ? 'Turn camera off' : 'Turn camera on'}
+            title={isFilming ? 'Stop recording first' : webCamEnabled ? 'Turn camera off' : 'Turn camera on'}
+            className={`absolute top-3 right-3 w-11 h-11 rounded-xl bg-[#0a0e18]/85 text-slate-100 flex items-center justify-center hover:bg-[#0a0e18] disabled:opacity-50 disabled:cursor-not-allowed ${focus}`}
+          >
+            {webCamEnabled ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {(isRecording || transcript) && (
+          <div className="mt-3 rounded-xl bg-white/[0.04] px-4 py-2.5 text-[15px]">
+            <p className="sr-only">Live transcript</p>
+            {/* column-reverse keeps the newest words in view */}
+            <div className="max-h-[4.5rem] overflow-y-auto flex flex-col-reverse">
+              <p className="leading-6">
+                {userAnswer}
+                {interimText && <span className="text-slate-400"> {interimText}</span>}
+                {!transcript && <span className="text-slate-400">Start speaking and your words appear here.</span>}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {micError && (
+          <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-red-400/20 bg-red-400/[0.08] text-red-200 px-4 py-2.5 text-sm">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {micError}
+          </p>
+        )}
+
+        {scoringFailed && !busy && (
+          <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-red-400/20 bg-red-400/[0.08] text-red-200 px-4 py-1 text-sm">
+            <p>Your answer is still here, but it isn&apos;t scored or saved yet.</p>
+            <button type="button" onClick={UpdateUserAnswer} className={`min-h-10 font-semibold underline underline-offset-4 rounded ${focus}`}>Score it again</button>
+          </div>
+        )}
+
+        {transcribing && modelProgress !== null && (
+          <p className="mt-2 text-sm text-slate-400">Downloading the speech model, {modelProgress}% (first time only)</p>
+        )}
+
+        <button
+          type="button"
+          disabled={loading || transcribing}
+          onClick={StartStopRecording}
+          className={`mt-3 w-full shrink-0 ${primary} ${isRecording ? '!bg-red-600 hover:!bg-red-700' : ''}`}
+        >
+          {loading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Scoring your answer…</>
+            : transcribing ? <><RefreshCw className="w-4 h-4 animate-spin" /> Writing your transcript…</>
+            : isRecording ? <><Square className="w-3.5 h-3.5 fill-current" /> Stop Recording</>
+            : <><Mic className="w-4 h-4" /> {result ? 'Answer again' : 'Record Answer'}</>}
+        </button>
+
+        {videoSupported && (
+          <div className="mt-3 pt-3 border-t border-white/[0.08]">
+            <RecordVideoSwitch on={recordVideo} onChange={toggleRecordVideo} disabled={isRecording} onColor="bg-indigo-500" className={`rounded-lg ${focus}`} />
+            {recordVideo && silentVideo && (
+              <p className="mt-2 text-sm text-slate-400">
+                On phones the video has no sound, because the microphone is busy writing your transcript.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

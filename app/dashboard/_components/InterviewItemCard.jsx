@@ -15,6 +15,8 @@ import { MockInterview, UserAnswer } from '@/utils/schema'
 import { eq } from 'drizzle-orm'
 import { toast } from 'sonner'
 import { SpotlightCard } from '@/components/motion'
+import { deleteInterviewVideos } from '@/utils/videoStore'
+import { deleteCloudInterview } from '@/utils/cloudVideos'
 
 function InterviewItemCard({ interview, onDeleted }) {
     const router = useRouter();
@@ -34,6 +36,11 @@ function InterviewItemCard({ interview, onDeleted }) {
         try {
             await db.delete(UserAnswer).where(eq(UserAnswer.mockIdRef, interview.mockId));
             await db.delete(MockInterview).where(eq(MockInterview.mockId, interview.mockId));
+            await deleteInterviewVideos(interview.mockId).catch((err) => console.error("Could not delete saved videos:", err));
+            await deleteCloudInterview(interview.mockId).catch((err) => {
+                console.error("Could not delete online videos:", err);
+                toast.warning("The interview was deleted, but its online videos were not. You can remove them in Cloudinary.");
+            });
             toast.success("Interview deleted");
             setOpenDeleteDialog(false);
             onDeleted?.(interview.mockId);
